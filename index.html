@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Dunia Bermain Anak Pintar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Anak Pintar">
+<meta name="theme-color" content="#ffb703">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+body{font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;background:linear-gradient(160deg,#fff3c4,#ffd6e8 55%,#c9ecff);color:#4a2c82;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app{height:100%;display:flex;flex-direction:column;padding:2vmin}
+header{display:flex;align-items:center;justify-content:space-between;min-height:9vmin}
+h1{margin:0;font-size:clamp(22px,5vmin,48px);text-align:center;flex:1}
+.pill{background:#fff;border-radius:99px;padding:1.2vmin 3vmin;font-size:clamp(18px,3.6vmin,34px);box-shadow:0 4px 0 #0002;min-width:12vmin;text-align:center}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+#stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;min-height:0}
+.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:3vmin;width:min(100%,900px)}
+.card{background:var(--c);border-radius:5vmin;padding:4vmin 2vmin;font-size:clamp(20px,4vmin,40px);color:#fff;box-shadow:0 1.2vmin 0 #0003;display:flex;flex-direction:column;align-items:center;gap:1vmin;transition:transform .12s}
+.card:active{transform:translateY(1vmin);box-shadow:0 .2vmin 0 #0003}
+.card b{font-size:clamp(48px,13vmin,130px);line-height:1}
+.q{font-size:clamp(26px,6vmin,60px);text-align:center}
+.show{font-size:clamp(40px,10vmin,100px);text-align:center;max-width:90%;line-height:1.15;word-break:break-all}
+.opts{display:flex;gap:3vmin;flex-wrap:wrap;justify-content:center}
+.opt{width:clamp(90px,22vmin,220px);height:clamp(90px,22vmin,220px);border-radius:5vmin;background:#fff;font-size:clamp(44px,11vmin,110px);box-shadow:0 1.2vmin 0 #0003;display:flex;align-items:center;justify-content:center}
+.opt:active{transform:translateY(1vmin)}
+.ok{background:#8ce99a!important;animation:pop .5s}
+.bad{animation:shake .4s}
+@keyframes pop{50%{transform:scale(1.2) rotate(6deg)}}
+@keyframes shake{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2vmin;width:min(92%,80vmin)}
+.mc{aspect-ratio:1;border-radius:3vmin;background:#7c5cff;color:#fff;font-size:clamp(30px,9vmin,80px);display:flex;align-items:center;justify-content:center;box-shadow:0 .8vmin 0 #0003}
+.mc.up{background:#fff}.mc.done{background:#b2f2bb}
+.back{background:#fff;border-radius:99px;padding:1.2vmin 3vmin;font-size:clamp(18px,3.6vmin,34px);box-shadow:0 4px 0 #0002}
+#tip{position:fixed;left:3vmin;right:3vmin;bottom:calc(3vmin + env(safe-area-inset-bottom));background:#fff;border-radius:4vmin;padding:2.5vmin 3vmin;box-shadow:0 6px 24px #0004;font-size:clamp(15px,2.6vmin,24px);display:none;z-index:9}
+#tip button{margin-top:1.5vmin;background:#ffb703;border-radius:99px;padding:1vmin 3vmin;font-size:inherit}
+.hide{visibility:hidden}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><button class="back hide" id="home">🏠</button><h1>🌈 Dunia Bermain Anak Pintar</h1><div class="pill" id="stars">⭐ 0</div></header>
+  <main id="stage"></main>
+</div>
+<div id="tip"><b>Pasang di iPad:</b> ketuk ikon Bagikan <b>⬆️</b> di Safari, lalu pilih <b>“Tambahkan ke Layar Utama”</b>.<br><button id="tipx">Mengerti</button></div>
+<script>
+const $=s=>document.querySelector(s), st=$('#stage');
+let stars=0; try{stars=+localStorage.getItem('stars')||0}catch(e){}
+const upd=()=>{$('#stars').textContent='⭐ '+stars;try{localStorage.setItem('stars',stars)}catch(e){}};
+const rnd=n=>Math.floor(Math.random()*n), shuf=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+let ac; function beep(f,d=.15,t=0){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+ const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac.destination);
+ const s=ac.currentTime+t;g.gain.setValueAtTime(.25,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d)}catch(e){}}
+const good=()=>[523,659,784].forEach((f,i)=>beep(f,.18,i*.1)), bad=()=>beep(180,.3);
+function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const win=()=>{stars++;upd();good()};
+function menu(){
+  $('#home').classList.add('hide');
+  st.innerHTML=`<div class="menu">
+  <button class="card" style="--c:#ff6b6b" data-g="hitung"><b>🍎</b>Berhitung</button>
+  <button class="card" style="--c:#4dabf7" data-g="warna"><b>🎨</b>Warna</button>
+  <button class="card" style="--c:#51cf66" data-g="huruf"><b>🔤</b>Huruf</button>
+  <button class="card" style="--c:#b36bff" data-g="memori"><b>🃏</b>Memori</button></div>`;
+  st.querySelectorAll('.card').forEach(b=>b.onclick=()=>{beep(600,.1);games[b.dataset.g]()});
+}
+function quiz(make){
+  $('#home').classList.remove('hide');
+  const next=()=>{const q=make();
+    st.innerHTML=`<div class="q">${q.title}</div><div class="show">${q.show||''}</div><div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}" ${o.s?`style="background:${o.s}"`:''}>${o.h}</button>`).join('')}</div>`;
+    if(q.say)say(q.say);
+    st.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      if(q.opts[b.dataset.i].ok){b.classList.add('ok');win();say('Hebat!');setTimeout(next,1100)}
+      else{b.classList.add('bad');bad();setTimeout(()=>b.classList.remove('bad'),450)}});
+  };next();
+}
+const opts3=(ok,pool,fmt=x=>({h:x}))=>shuf([ok,...shuf(pool.filter(x=>x!==ok)).slice(0,2)]).map(x=>({...fmt(x),ok:x===ok}));
+const games={
+ hitung(){const f=['🍎','🍌','🍓','🍇','🐥','🐟','🎈','⭐'];quiz(()=>{const n=1+rnd(9),e=f[rnd(f.length)];
+  return{title:'Ada berapa?',show:e.repeat(n),say:'Ada berapa?',opts:opts3(n,[1,2,3,4,5,6,7,8,9])}})},
+ warna(){const c=[['Merah','#ff4d4d'],['Biru','#339af0'],['Kuning','#ffd43b'],['Hijau','#40c057'],['Oranye','#ff922b'],['Ungu','#9775fa'],['Pink','#f783ac']];
+  quiz(()=>{const a=c[rnd(c.length)];return{title:'Mana warna',show:a[0]+'?',say:'Mana warna '+a[0],opts:opts3(a,c,x=>({h:'',s:x[1]}))}})},
+ huruf(){const w=[['🍎','Apel'],['🦆','Bebek'],['🐱','Kucing'],['🐘','Gajah'],['🐟','Ikan'],['🐮','Sapi'],['🐒','Monyet'],['🍌','Pisang'],['🐢','Kura-kura'],['🐰','Kelinci']];
+  const L=[...new Set(w.map(x=>x[1][0]))];
+  quiz(()=>{const a=w[rnd(w.length)],l=a[1][0];return{title:'Huruf depan dari '+a[1]+'?',show:a[0],say:'Huruf depan dari '+a[1],opts:opts3(l,L)}})},
+ memori(){
+  $('#home').classList.remove('hide');
+  const e=shuf(['🐶','🐱','🐸','🦁','🐼','🐵','🐰','🐷']).slice(0,6);let open=[],lock=false,found=0;
+  const cards=shuf([...e,...e]);
+  st.innerHTML=`<div class="q">Cari pasangan yang sama!</div><div class="grid">${cards.map((c,i)=>`<button class="mc" data-i="${i}">❓</button>`).join('')}</div>`;
+  st.querySelectorAll('.mc').forEach(b=>b.onclick=()=>{
+    if(lock||b.classList.contains('up')||b.classList.contains('done'))return;
+    b.classList.add('up');b.textContent=cards[b.dataset.i];beep(500,.08);open.push(b);
+    if(open.length===2){lock=true;const[x,y]=open;
+      if(x.textContent===y.textContent){setTimeout(()=>{x.classList.add('done');y.classList.add('done');win();open=[];lock=false;
+        if(++found===6){say('Hebat sekali!');setTimeout(games.memori,1500)}},350)}
+      else setTimeout(()=>{[x,y].forEach(z=>{z.classList.remove('up');z.textContent='❓'});bad();open=[];lock=false},800)}});
+ }};
+$('#home').onclick=menu;
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault());
+upd();menu();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+let seen=0;try{seen=localStorage.getItem('tip')}catch(e){}
+if(!standalone&&!seen){$('#tip').style.display='block';$('#tipx').onclick=()=>{$('#tip').style.display='none';try{localStorage.setItem('tip',1)}catch(e){}}}
+</script>
+</body>
+</html>
